@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge %}
+{% block title %}Prediksi AI{% endblock %}
+{% block content %}
+<h3 class="mb-1"><i class="bi bi-stars"></i> Prediksi Harga 4 Minggu ke Depan</h3>
+<p class="text-muted">Model regresi linear (machine learning) dilatih dari riwayat harga mingguan terakhir. Hasilnya berupa perkiraan, bukan kepastian.</p>
+
+<form id="f" class="card card-body shadow-sm mb-3"><div class="row g-3">
+  <div class="col-md-5"><label class="form-label">Komoditas</label>
+    <select name="komoditas" class="form-select">{% for c in commodities %}<option value="{{ c.id }}">{{ c.nama }}</option>{% endfor %}</select></div>
+  <div class="col-md-5"><label class="form-label">Pasar</label>
+    <select name="pasar" class="form-select"><option value="">Rata-rata semua pasar</option>
+      {% for mk in markets %}<option value="{{ mk.id }}">{{ mk.nama }}</option>{% endfor %}</select></div>
+</div></form>
+
+<div id="pesan" class="alert alert-info d-none"></div>
+<div id="hasil" class="row g-3 mb-4">
+  <div class="col-lg-8"><div class="card shadow-sm"><div class="card-body"><div class="grafik-wadah"><canvas id="chart"></canvas></div></div></div></div>
+  <div class="col-lg-4">
+    <div class="card shadow-sm mb-3"><div class="card-body">
+      <div class="text-muted small">Perkiraan tren 4 minggu</div>
+      <div id="tren" class="fs-4 fw-bold"></div><div id="detail" class="small text-muted"></div></div></div>
+    <div class="card shadow-sm"><table class="table table-sm mb-0">
+      <thead class="table-light"><tr><th>Periode</th><th class="text-end">Prediksi</th></tr></thead><tbody id="tabel"></tbody></table></div>
+  </div>
+</div>
+
+<div class="card shadow-sm"><div class="card-header fw-semibold">Ringkasan Prakiraan Semua Komoditas (rata-rata pasar)</div>
+<div class="table-responsive"><table class="table table-hover mb-0">
+  <thead class="table-light"><tr><th>Komoditas</th><th>Harga Terakhir</th><th>Prediksi +4 Minggu</th><th>Perubahan</th><th>Tren</th></tr></thead>
+  <tbody>{% for r in ringkasan %}<tr><td>{{ r.komoditas }} <small class="text-muted">/{{ r.satuan }}</small></td>
+    <td>{{ r.terakhir|rupiah }}</td><td>{{ r.prediksi_akhir|rupiah }}</td>
+    <td class="{{ 'text-danger' if r.persen > 0 else 'text-success' if r.persen < 0 else '' }}">{{ '+' if r.persen > 0 }}{{ r.persen }}%</td><td>{{ badge(r.tren) }}</td></tr>
+  {% else %}<tr><td colspan="5" class="text-center text-muted py-4">Data riwayat belum cukup untuk prediksi.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+const form = document.getElementById('f'); let chart;
+const rp = v => 'Rp ' + Math.round(v).toLocaleString('id-ID');
+async function muat() {
+  const q = new URLSearchParams(new FormData(form));
+  if (!q.get('pasar')) q.delete('pasar');
+  const d = await (await fetch('{{ url_for("public.api_prediksi") }}?' + q)).json();
+  const pesan = document.getElementById('pesan'), hasil = document.getElementById('hasil');
+  pesan.classList.toggle('d-none', d.ok); hasil.classList.toggle('d-none', !d.ok);
+  if (!d.ok) { pesan.textContent = d.pesan; return; }
+  const r = d.ringkasan, warna = {Naik: 'text-danger', Turun: 'text-success', Stabil: 'text-secondary'};
+  const tren = document.getElementById('tren');
+  tren.className = 'fs-4 fw-bold ' + warna[r.tren];
+  tren.textContent = r.tren + ' (' + (r.persen > 0 ? '+' : '') + r.persen + '%)';
+  document.getElementById('detail').textContent = 'Harga terakhir ' + rp(r.terakhir) + ' (' + r.periode_terakhir + ')';
+  document.getElementById('tabel').innerHTML = d.tabel.map(t =>
+    `<tr><td>${t.periode}</td><td class="text-end">${rp(t.harga)}<div class="text-muted" style="font-size:.7rem">${rp(t.bawah)} – ${rp(t.atas)}</div></td></tr>`).join('');
+  if (chart) chart.destroy();
+  chart = new Chart(document.getElementById('chart'), { type: 'line', data: { labels: d.labels, datasets: [
+    { label: 'Harga aktual', data: d.aktual, borderColor: '#0b6b73', backgroundColor: '#0b6b73', tension: .25, pointRadius: 2 },
+    { label: 'Prediksi', data: d.prediksi, borderColor: '#f0a500', backgroundColor: '#f0a500', borderDash: [6, 4], pointRadius: 3 },
+    { label: 'Rentang kepercayaan 95%', data: d.atas, borderColor: 'transparent', backgroundColor: 'rgba(240,165,0,.18)', pointRadius: 0, fill: '+1' },
+    { label: 'Batas bawah (95%)', data: d.bawah, borderColor: 'transparent', pointRadius: 0, fill: false } ] },
+    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },scales: { y: { ticks: { callback: v => rp(v) } } },
+      plugins: { legend: { labels: { filter: i => i.text !== 'Batas bawah (95%)' } }, tooltip: { callbacks: { label: c => c.dataset.label + ': ' + rp(c.parsed.y) } } } } });
+}
+form.addEventListener('change', muat); muat();
+</script>
+{% endblock %}

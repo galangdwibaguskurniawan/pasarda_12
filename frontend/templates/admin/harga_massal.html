@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import pilih_periode %}
+{% block title %}Input Harga Mingguan{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div><h3 class="mb-0">Input harga mingguan</h3>
+    <small class="text-muted">Semua pasar dalam satu tabel. Ubah harga yang berubah saja, lalu klik Simpan sekali.</small></div>
+  <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('admin.harga_tambah') }}">Input satuan</a>
+</div>
+
+<form method="get" id="fperiode" class="card card-body mb-3"><div class="row g-3 align-items-center">
+  <div class="col-md-6"><label class="form-label mb-1">Periode (otomatis berganti saat dipilih)</label>
+    {{ pilih_periode(periode[0], periode[1], periode[2]) }}</div>
+  <div class="col-md-6 small text-muted">
+   </div>
+</div></form>
+
+{% if not markets or not commodities %}
+  <div class="alert alert-info">Tambahkan data pasar dan komoditas dulu di menu master.</div>
+{% else %}
+<form method="post" id="grid">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <input type="hidden" name="tahun" value="{{ periode[0] }}">
+  <input type="hidden" name="bulan" value="{{ periode[1] }}">
+  <input type="hidden" name="minggu" value="{{ periode[2] }}">
+
+  {% if sudah %}
+  <div class="alert alert-danger d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <div class="fw-semibold"><i class="bi bi-lock-fill"></i> Data Periode Ini Sudah Ada</div>
+      Data harga untuk <strong>{{ periode|per }}</strong> sudah pernah diinput ({{ sudah|length }} data tersimpan). Form input massal dikunci agar data tidak terduplikasi.
+    </div>
+    <a class="btn btn-dark btn-sm" href="{{ url_for('admin.harga_list', tahun=periode[0], bulan=periode[1], minggu=periode[2]) }}">
+      <i class="bi bi-pencil-square"></i> Kelola / Edit di Daftar Harga
+    </a>
+  </div>
+  {% endif %}
+
+  {% if anomali %}
+  <div class="alert alert-danger">
+    <div class="fw-semibold"><i class="bi bi-exclamation-triangle-fill"></i> Peringatan AI: {{ anomali|length }} harga tampak tidak wajar</div>
+    Kotak yang ditandai merah menyimpang jauh dari perkiraan model. Perbaiki bila salah ketik, atau simpan jika harganya memang benar.
+    <div class="mt-2"><button name="konfirmasi" value="1" class="btn btn-danger btn-sm">Harga sudah benar, tetap simpan semua</button></div>
+  </div>
+  {% endif %}
+
+  <div class="card">
+    <div class="card-header d-flex flex-wrap justify-content-between gap-2">
+      <span><i class="bi bi-table"></i> {{ periode|per }}</span>
+      <span class="small text-muted fw-normal" id="hitung">0 harga diubah</span>
+    </div>
+    <div class="table-responsive"><table class="table align-middle mb-0">
+      <thead><tr><th>Komoditas</th>{% for mk in markets %}<th class="text-center">{{ mk.nama }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for c in commodities %}<tr>
+        <td class="text-nowrap"><strong>{{ c.nama }}</strong><small class="text-muted d-block">per {{ c.satuan }}</small></td>
+        {% for mk in markets %}{% set k = mk.id ~ '_' ~ c.id %}{% set a = anomali.get(k) %}
+        <td class="{{ 'table-danger' if a }}">
+          <input type="number" min="1" step="1" inputmode="numeric" name="h_{{ k }}" value="{{ nilai[k] }}"
+                 data-asal="{{ asal[k] }}" class="form-control {{ 'border-success' if k in sudah }} {{ 'bg-light text-muted' if sudah }}" style="min-width:115px" placeholder="-"
+                 {% if sudah %}readonly disabled{% endif %}>
+          {% if a %}<div class="small text-danger mt-1">{{ a.arah|capitalize }} {{ a.deviasi_persen|abs }}% dari {{ a.prediksi|rupiah }}</div>{% endif %}
+        </td>{% endfor %}
+      </tr>{% endfor %}</tbody>
+    </table></div>
+    <div class="card-footer bg-transparent d-flex gap-2">
+      <button class="btn btn-primary" {% if sudah %}disabled title="Data harga untuk periode ini sudah pernah diinput"{% endif %}><i class="bi bi-check2-all"></i> Simpan semua</button>
+      <a class="btn btn-outline-secondary" href="{{ url_for('admin.harga_massal', tahun=periode[0], bulan=periode[1], minggu=periode[2]) }}">Batal</a>
+    </div>
+  </div>
+</form>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+// Ganti periode -> halaman otomatis dimuat ulang
+const fp = document.getElementById('fperiode');
+fp.addEventListener('change', () => fp.submit());
+
+const inputs = [...document.querySelectorAll('#grid input[type=number]:not([disabled])')], out = document.getElementById('hitung');
+const N = {{ markets|length }};
+function hitung() {
+  let n = 0;
+  inputs.forEach(i => { const beda = i.value !== i.dataset.asal; i.classList.toggle('border-primary', beda); if (beda) n++; });
+  if (out) out.textContent = n + ' harga diubah dari harga terakhir';
+}
+inputs.forEach((el, i) => {
+  el.addEventListener('input', hitung);
+  el.addEventListener('keydown', e => {            // Enter = turun ke baris berikutnya (kolom sama)
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const next = inputs[i + N] || inputs[(i % N) + 1];
+    if (next) { next.focus(); next.select(); }
+  });
+});
+hitung();
+</script>
+{% endblock %}

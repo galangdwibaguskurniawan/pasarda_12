@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}Admin{% endblock %}
+{% block content %}
+<section class="admin-hero">
+  <div>
+    <h3>Halo, {{ admin_nama }}</h3>
+    <p>Pantau data harga pangan Lamongan dan catat harga minggu ini.</p>
+  </div>
+  <a class="btn btn-light fw-bold" href="{{ url_for('admin.harga_massal') }}"><i class="bi bi-plus-lg"></i> Input harga mingguan</a>
+</section>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3"><div class="stat-card sc-teal"><span class="stat-icon"><i class="bi bi-shop"></i></span>
+    <div><div class="stat-label">Pasar</div><div class="stat-value">{{ stat.pasar }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat-card sc-teal"><span class="stat-icon"><i class="bi bi-basket2-fill"></i></span>
+    <div><div class="stat-label">Komoditas</div><div class="stat-value">{{ stat.komoditas }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat-card sc-teal"><span class="stat-icon"><i class="bi bi-bar-chart-line-fill"></i></span>
+    <div><div class="stat-label">Data harga</div><div class="stat-value">{{ stat.harga }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="stat-card sc-teal"><span class="stat-icon"><i class="bi bi-calendar-check-fill"></i></span>
+    <div><div class="stat-label">Data terakhir</div><div class="stat-value sm">{{ stat.terakhir|per_pendek }}</div></div></div></div>
+</div>
+
+{% if stat.anomali %}
+<a class="alert-tile at-warn mb-4" href="{{ url_for('admin.anomali') }}">
+  <i class="bi bi-exclamation-triangle-fill"></i>
+  <div><strong>{{ stat.anomali }} harga terdeteksi tidak wajar</strong><span>dalam 8 minggu terakhir. Klik untuk memeriksa.</span></div>
+  <i class="bi bi-chevron-right ms-auto"></i>
+</a>
+{% else %}
+<div class="alert-tile at-ok mb-4">
+  <i class="bi bi-shield-check"></i>
+  <div><strong>Semua harga terlihat wajar</strong><span>Tidak ada anomali pada 8 minggu terakhir.</span></div>
+</div>
+{% endif %}
+
+<div class="card shadow-sm"><div class="card-header bg-white py-3 fw-bold"><i class="bi bi-clock-history me-1 text-teal"></i> Aktivitas terakhir</div>
+<div class="table-responsive"><table class="table">
+  <thead><tr><th>Waktu</th><th>Status</th><th>Pesan Aktivitas</th><th class="text-end">Jumlah Data</th></tr></thead>
+  <tbody>{% for l in logs %}<tr><td>{{ l.created_at }}</td>
+    <td><span class="chip {{ 'chip-down' if l.status == 'sukses' else 'chip-up' if l.status == 'gagal' else 'chip-flat' }}">{{ l.status }}</span></td>
+    <td>{{ l.pesan }}</td><td class="text-end fw-semibold">{{ l.jumlah_data }}</td></tr>
+  {% else %}<tr><td colspan="4" class="text-center text-muted py-4">Belum ada aktivitas.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

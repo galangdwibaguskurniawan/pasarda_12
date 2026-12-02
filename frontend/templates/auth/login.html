@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Login Admin{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-md-5 col-lg-4">
+  <div class="card shadow-sm"><div class="card-body p-4">
+    <div class="auth-brand"><img src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo PASARDA" class="brand-logo mb-3"><h4 class="mb-1">Masuk sebagai admin</h4><div class="text-muted small">Kelola pasar, komoditas, dan harga mingguan.</div></div>
+    <form method="post">
+      <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+      <div class="mb-3"><label class="form-label">Username</label><input name="username" class="form-control" required autofocus></div>
+      <div class="mb-3"><label class="form-label">Password</label><input type="password" name="password" class="form-control" required></div>
+      <button class="btn btn-primary w-100 py-2">Masuk</button>
+    </form>
+  </div></div>
+</div></div>
+{% endblock %}

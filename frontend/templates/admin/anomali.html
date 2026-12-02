@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Deteksi Anomali AI{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div><h3 class="mb-0"><i class="bi bi-stars"></i> Deteksi Anomali Harga</h3>
+    <small class="text-muted">Harga yang menyimpang jauh dari perkiraan model berdasarkan 12 minggu data sebelumnya.</small></div>
+  <form method="get" class="d-flex gap-2 align-items-center">
+    <label class="small text-muted">Periode</label>
+    <select name="minggu" class="form-select form-select-sm" onchange="this.form.submit()">
+      {% for h in (4, 8, 12, 26) %}<option value="{{ h }}" {{ 'selected' if h == minggu }}>{{ h }} minggu terakhir</option>{% endfor %}</select>
+  </form>
+</div>
+<div class="card shadow-sm"><div class="table-responsive"><table class="table table-hover mb-0">
+  <thead class="table-light"><tr><th>Periode</th><th>Pasar</th><th>Komoditas</th><th>Harga Input</th><th>Perkiraan Model</th><th>Selisih</th><th>Skor</th><th></th></tr></thead>
+  <tbody>{% for r in rows %}<tr>
+    <td>{{ r|per_pendek }}</td><td>{{ r.pasar }}</td><td>{{ r.komoditas }}</td><td>{{ r.harga|rupiah }}</td><td>{{ r.prediksi|rupiah }}</td>
+    <td class="{{ 'text-danger' if r.deviasi_persen > 0 else 'text-success' }}">{{ '+' if r.deviasi_persen > 0 }}{{ r.deviasi_persen }}%</td>
+    <td><span class="badge text-bg-danger">{{ r.skor }}</span></td>
+    <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.harga_edit', id=r.id) }}">Periksa</a></td></tr>
+  {% else %}<tr><td colspan="8" class="text-center text-success py-4"><i class="bi bi-check-circle"></i> Tidak ada anomali terdeteksi pada periode ini.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+{% endblock %}

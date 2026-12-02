@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block title %}Kelola {{ cfg.judul }}{% endblock %}
+{% block content %}
+<div class="card card-body shadow-sm mb-3">
+  <form method="get" class="row g-2 align-items-center">
+    <div class="col-md-8 col-lg-9">
+      <div class="input-group">
+        <span class="input-group-text bg-white text-muted border-end-0"><i class="bi bi-search"></i></span>
+        <input type="text" id="inputCari" name="q" class="form-control border-start-0 ps-0" placeholder="Cari {{ cfg.judul|lower }} (nama, kategori, varian...)" value="{{ q or '' }}">
+        {% if q %}
+          <a href="{{ url_for('admin.master_list', jenis=jenis) }}" class="btn btn-outline-secondary" title="Reset pencarian"><i class="bi bi-x-lg"></i></a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="col-6 col-md-2 col-lg-1 d-grid">
+      <button class="btn btn-primary" type="submit">Cari</button>
+    </div>
+    <div class="col-6 col-md-2 col-lg-2 d-grid text-end">
+      <a class="btn btn-primary fw-bold" href="{{ url_for('admin.master_tambah', jenis=jenis) }}">
+        <i class="bi bi-plus-lg me-1"></i>Tambah
+      </a>
+    </div>
+  </form>
+</div>
+
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle" id="tabelMaster">
+      <thead class="table-light">
+        <tr>
+          <th style="width: 50px;">#</th>
+          {% for c in cfg.cols %}
+            <th>{{ c|replace('_', ' ')|capitalize }}</th>
+          {% endfor %}
+          <th class="text-end" style="width: 120px;">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr class="baris-data">
+          <td>{{ loop.index }}</td>
+          {% for c in cfg.cols %}
+            <td>{{ r[c] or '-' }}</td>
+          {% endfor %}
+          <td class="text-end text-nowrap">
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.master_edit', jenis=jenis, id=r.id) }}" title="Edit"><i class="bi bi-pencil"></i></a>
+            <form method="post" action="{{ url_for('admin.master_hapus', jenis=jenis, id=r.id) }}" class="d-inline" data-pesan="Hapus {{ r.nama }}?{% if r.jml_harga %} {{ r.jml_harga }} data harga milik {{ r.nama }} juga akan ikut terhapus permanen.{% endif %}" onsubmit="return confirm(this.dataset.pesan)">
+              <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+              <button class="btn btn-sm btn-outline-danger" title="Hapus"><i class="bi bi-trash"></i></button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr id="barisKosong"><td colspan="9" class="text-center text-muted py-4">Belum ada data.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Pencarian instan (real-time saat mengetik tanpa perlu reload)
+document.getElementById('inputCari')?.addEventListener('input', function() {
+  const val = this.value.toLowerCase().trim();
+  const rows = document.querySelectorAll('#tabelMaster tbody tr.baris-data');
+  rows.forEach(r => {
+    const text = r.textContent.toLowerCase();
+    r.style.display = text.includes(val) ? '' : 'none';
+  });
+});
+</script>
+{% endblock %}

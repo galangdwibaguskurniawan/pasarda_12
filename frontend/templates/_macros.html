@@ -1,0 +1,39 @@
+{% macro badge(status) -%}
+  {% if status == 'Naik' %}<span class="chip chip-up"><i class="bi bi-arrow-up-right"></i> Naik</span>
+  {% elif status == 'Turun' %}<span class="chip chip-down"><i class="bi bi-arrow-down-right"></i> Turun</span>
+  {% else %}<span class="chip chip-flat"><i class="bi bi-dash-lg"></i> Stabil</span>{% endif %}
+{%- endmacro %}
+
+{% macro selisih(harga, sebelumnya) -%}
+  {% if sebelumnya is not none %}{% set d = harga - sebelumnya %}
+    <small class="{{ 'text-danger' if d > 0 else 'text-success' if d < 0 else 'text-muted' }}">{{ '+' if d > 0 }}{{ d|rupiah }}</small>
+  {% else %}<small class="text-muted">-</small>{% endif %}
+{%- endmacro %}
+
+{% macro pagination(page, pages, endpoint, args) -%}
+  {% if pages > 1 %}
+  <nav><ul class="pagination justify-content-center">
+    <li class="page-item {{ 'disabled' if page <= 1 }}"><a class="page-link" href="{{ url_for(endpoint, page=page-1, **args) }}">&laquo;</a></li>
+    <li class="page-item disabled"><span class="page-link">{{ page }} / {{ pages }}</span></li>
+    <li class="page-item {{ 'disabled' if page >= pages }}"><a class="page-link" href="{{ url_for(endpoint, page=page+1, **args) }}">&raquo;</a></li>
+  </ul></nav>
+  {% endif %}
+{%- endmacro %}
+
+{# Tiga <select> Tahun / Bulan / Minggu. semua=True -> ada pilihan "Semua" (untuk filter). #}
+{% macro pilih_periode(tahun, bulan, minggu, semua=False) -%}
+<div class="d-flex gap-2">
+  <select name="tahun" class="form-select" aria-label="Tahun">
+    {% if semua %}<option value="">Semua tahun</option>{% endif %}
+    {% for t in tahun_opsi(tahun) %}<option value="{{ t }}" {{ 'selected' if tahun|string == t|string }}>{{ t }}</option>{% endfor %}
+  </select>
+  <select name="bulan" class="form-select" aria-label="Bulan">
+    {% if semua %}<option value="">Semua bulan</option>{% endif %}
+    {% for nm in BULAN %}<option value="{{ loop.index }}" {{ 'selected' if bulan|string == loop.index|string }}>{{ nm }}</option>{% endfor %}
+  </select>
+  <select name="minggu" class="form-select" aria-label="Minggu">
+    {% if semua %}<option value="">Semua minggu</option>{% endif %}
+    {% for w in range(1, MINGGU_MAX + 1) %}<option value="{{ w }}" {{ 'selected' if minggu|string == w|string }}>Minggu {{ w }}</option>{% endfor %}
+  </select>
+</div>
+{%- endmacro %}

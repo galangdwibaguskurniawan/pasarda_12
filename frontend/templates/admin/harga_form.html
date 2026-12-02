@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import pilih_periode %}
+{% block title %}{{ 'Edit' if row else 'Input' }} Harga{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-md-6">
+<h3 class="mb-3">{{ 'Edit' if row else 'Input' }} Harga Mingguan</h3>
+<form method="post" class="card card-body shadow-sm">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  <div class="mb-3"><label class="form-label">Periode (tahun, bulan, minggu)</label>
+    {{ pilih_periode(form.get('tahun'), form.get('bulan'), form.get('minggu')) }}</div>
+  <div class="mb-3"><label class="form-label">Pasar</label><select name="market_id" class="form-select" required><option value="">Pilih pasar...</option>
+    {% for x in markets %}<option value="{{ x.id }}" {{ 'selected' if form.get('market_id')|string == x.id|string }}>{{ x.nama }}</option>{% endfor %}</select></div>
+  <div class="mb-3"><label class="form-label">Komoditas &amp; Varian</label><select name="commodity_id" class="form-select" required><option value="">Pilih komoditas / varian...</option>
+    {% if commodities_by_kat %}
+      {% for kat, var_list in commodities_by_kat.items() %}
+      <optgroup label="-- {{ kat|upper }} --">
+        {% for x in var_list %}
+        <option value="{{ x.id }}" {{ 'selected' if form.get('commodity_id')|string == x.id|string }}>{{ x.nama }} ({{ x.satuan }})</option>
+        {% endfor %}
+      </optgroup>
+      {% endfor %}
+    {% else %}
+      {% for x in commodities %}<option value="{{ x.id }}" {{ 'selected' if form.get('commodity_id')|string == x.id|string }}>{{ x.nama }} ({{ x.satuan }})</option>{% endfor %}
+    {% endif %}
+  </select></div>
+  <div class="mb-3"><label class="form-label">Harga (Rp)</label>
+    <input type="number" name="harga" min="1" step="1" class="form-control" value="{{ '%d'|format(form.get('harga')|float) if form.get('harga') else '' }}" required></div>
+  {% if anomali %}
+  <div class="alert alert-danger">
+    <div class="fw-semibold"><i class="bi bi-exclamation-triangle-fill"></i> Peringatan AI: harga tidak wajar</div>
+    Harga yang dimasukkan <strong>{{ anomali.arah }} {{ anomali.deviasi_persen|abs }}%</strong> dari perkiraan model
+    (<strong>{{ anomali.prediksi|rupiah }}</strong>) berdasarkan riwayat harga sebelumnya. Periksa kembali kemungkinan salah ketik.
+    <div class="mt-2"><button name="konfirmasi" value="1" class="btn btn-danger btn-sm">Harga sudah benar, tetap simpan</button></div>
+  </div>
+  {% endif %}
+  <div class="form-text mb-3">Status Naik/Turun/Stabil dihitung otomatis dengan membandingkan harga sebelumnya untuk pasar &amp; komoditas yang sama.</div>
+  <div class="d-flex gap-2"><button class="btn btn-primary">Simpan</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('admin.harga_list') }}">Batal</a></div>
+</form></div></div>
+{% endblock %}

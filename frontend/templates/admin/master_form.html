@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Edit' if row.id else 'Tambah' }} {{ cfg.judul }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-md-6">
+<h3 class="mb-3">{{ 'Edit' if row.id else 'Tambah' }} {{ cfg.judul }}</h3>
+<form method="post" class="card card-body shadow-sm">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+  {% for k, label, wajib in cfg.fields %}
+    <div class="mb-3"><label class="form-label">{{ label }}{% if wajib %} <span class="text-danger">*</span>{% endif %}</label>
+      <input name="{{ k }}" class="form-control" value="{{ row[k] or '' }}" {{ 'required' if wajib }}></div>
+  {% endfor %}
+  <div class="d-flex gap-2"><button class="btn btn-primary">Simpan</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('admin.master_list', jenis=jenis) }}">Batal</a></div>
+</form></div></div>
+{% endblock %}

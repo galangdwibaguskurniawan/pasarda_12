@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}Grafik Tren{% endblock %}
+{% block content %}
+<h3 class="mb-3">Grafik Tren Harga</h3>
+<form id="f" class="card card-body shadow-sm mb-3"><div class="row g-3 align-items-end">
+  <div class="col-md-3"><label class="form-label">Komoditas</label>
+    <select name="komoditas" class="form-select">{% for c in commodities %}<option value="{{ c.id }}">{{ c.nama }}</option>{% endfor %}</select></div>
+  <div class="col-md-3"><label class="form-label">Rentang waktu</label>
+    <select name="rentang" class="form-select">
+      {% for n, t in [(8, '8 minggu terakhir (~2 bulan)'), (12, '12 minggu terakhir (~3 bulan)'), (26, '26 minggu terakhir (~6 bulan)'), (52, '52 minggu terakhir (~1 tahun)')] %}
+      <option value="{{ n }}" {{ 'selected' if n == 12 }}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="col-md-6"><label class="form-label mb-1">Pasar</label>
+    <div class="row row-cols-2 row-cols-sm-3 g-2">
+      {% for mk in markets %}
+      <div class="col">
+        <div class="form-check m-0 d-flex align-items-center gap-1">
+          <input class="form-check-input mt-0 flex-shrink-0" type="checkbox" name="pasar" value="{{ mk.id }}" id="p{{ mk.id }}" checked>
+          <label class="form-check-label small text-truncate" for="p{{ mk.id }}" title="{{ mk.nama }}">{{ mk.nama }}</label>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div></form>
+<div class="card shadow-sm"><div class="card-body">
+  <div class="grafik-wadah"><canvas id="line"></canvas></div>
+  <p id="kosong" class="text-center text-muted my-4 d-none">Tidak ada data pada rentang ini.</p>
+</div></div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+const form = document.getElementById('f');
+const warna = ['#0b6b73', '#d6403f', '#f0a500', '#5b6ee1', '#0f8a5f', '#8a5fbf'];
+let chart;
+async function muat() {
+  const res = await fetch('{{ url_for("public.api_tren") }}?' + new URLSearchParams(new FormData(form)));
+  const d = await res.json();
+  document.getElementById('kosong').classList.toggle('d-none', d.labels.length > 0);
+  d.datasets.forEach((s, i) => { s.borderColor = s.backgroundColor = warna[i % warna.length]; s.tension = .25; s.spanGaps = true; });
+  if (chart) chart.destroy();
+  chart = new Chart(document.getElementById('line'), {
+    type: 'line', data: d,
+    options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      scales: { y: { ticks: { callback: v => 'Rp ' + v.toLocaleString('id-ID') } } },
+      plugins: { tooltip: { callbacks: { label: c => c.dataset.label + ': Rp ' + (c.parsed.y ?? 0).toLocaleString('id-ID') } } } }
+  });
+}
+form.addEventListener('change', muat);
+muat();
+</script>
+{% endblock %}

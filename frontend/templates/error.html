@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block title %}Terjadi Kesalahan{% endblock %}
+{% block content %}
+<div class="text-center py-5">
+  <h1 class="display-4">{{ e.code or 500 }}</h1>
+  <p class="lead">{{ 'Halaman tidak ditemukan.' if e.code == 404 else 'Permintaan tidak valid atau terjadi kesalahan server.' }}</p>
+  <a href="{{ url_for('public.dashboard') }}" class="btn btn-primary">Kembali ke Dashboard</a>
+</div>
+{% endblock %}

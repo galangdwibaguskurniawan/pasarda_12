@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Dashboard{% endblock %} · PASARDA Lamongan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/logo.png') }}">
+  <link href="{{ url_for('static', filename='css/style.css') }}?v=2.2" rel="stylesheet">
+</head>
+{% set ep = request.endpoint %}
+{# ---- Banner judul halaman: ikon, judul, keterangan, warna ---- #}
+{% set jenis = (request.view_args or {}).get('jenis') %}
+{% set heroes = {
+  'public.harga':       ['tags-fill', 'Daftar Harga', 'Cari dan saring harga pangan di setiap pasar Lamongan.', 'teal'],
+  'public.bandingkan':  ['arrow-left-right', 'Bandingkan Harga', 'Lihat pasar mana yang paling murah untuk satu komoditas.', 'teal'],
+  'public.grafik':      ['graph-up-arrow', 'Grafik Tren Harga', 'Pantau naik turunnya harga dari waktu ke waktu.', 'teal'],
+  'public.simulasi':    ['calculator-fill', 'Simulasi Belanja', 'Hitung total belanjamu dan temukan pasar termurah.', 'teal'],
+  'public.prediksi':    ['stars', 'Prediksi Harga 4 Minggu', 'Perkiraan dari tren riwayat harga mingguan dengan machine learning, bukan kepastian.', 'teal'],
+  'admin.harga_list':   ['currency-exchange', 'Data Harga', 'Kelola semua catatan harga mingguan.', 'teal'],
+  'admin.harga_massal': ['table', 'Input Harga Mingguan', 'Isi harga semua pasar dan komoditas untuk satu minggu dalam satu tabel.', 'teal'],
+  'admin.harga_tambah': ['plus-circle-fill', 'Input Harga Satuan', 'Catat satu harga untuk satu pasar dan komoditas.', 'teal'],
+  'admin.harga_edit':   ['pencil-fill', 'Edit Harga', 'Perbarui data harga yang sudah tercatat.', 'teal'],
+  'admin.anomali':      ['stars', 'Deteksi Anomali Harga', 'AI menandai harga yang menyimpang jauh dari kewajaran.', 'teal'],
+  'admin.master_list:pasar':        ['shop', 'Master Data Pasar', 'Daftar pasar yang dipantau.', 'teal'],
+  'admin.master_tambah:pasar':      ['shop', 'Tambah Pasar', 'Daftarkan pasar baru.', 'teal'],
+  'admin.master_edit:pasar':        ['shop', 'Edit Pasar', 'Perbarui data pasar.', 'teal'],
+  'admin.master_list:komoditas':    ['basket2-fill', 'Master Data Komoditas', 'Daftar komoditas pangan yang dipantau.', 'teal'],
+  'admin.master_tambah:komoditas':  ['basket2-fill', 'Tambah Komoditas', 'Daftarkan komoditas baru.', 'teal'],
+  'admin.master_edit:komoditas':    ['basket2-fill', 'Edit Komoditas', 'Perbarui data komoditas.', 'teal'],
+} %}
+{% set hero = heroes.get(ep ~ (':' ~ jenis if jenis else '')) %}
+{% set is_admin = ep and ep.startswith('admin.') %}
+{% set is_auth = ep and ep.startswith('auth.') %}
+<body class="d-flex {{ 'flex-column' if is_auth else 'flex-column flex-lg-row' }} min-vh-100 {{ 'has-hero' if hero }}">
+
+{% if is_auth %}
+  <!-- HEADER & KONTEN KHUSUS HALAMAN LOGIN -->
+  <header class="navbar navbar-expand app-nav sticky-top bg-white border-bottom shadow-sm py-2">
+    <div class="container-fluid px-lg-4 px-3 d-flex align-items-center justify-content-between">
+      <a class="navbar-brand d-flex align-items-center gap-2 m-0" href="{{ url_for('public.dashboard') }}">
+        <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo" class="brand-logo flex-shrink-0">
+        <span class="fw-bold">PASARDA</span>
+      </a>
+      <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('public.dashboard') }}">
+        <i class="bi bi-arrow-left me-1"></i>Kembali ke Beranda
+      </a>
+    </div>
+  </header>
+{% else %}
+  <!-- HEADER KHUSUS LAYAR HP (MOBILE TOPBAR) -->
+  <header class="navbar navbar-dark d-lg-none sticky-top mobile-topbar px-3 py-2">
+    <div class="container-fluid p-0 d-flex align-items-center justify-content-between">
+      <a class="navbar-brand d-flex align-items-center gap-2 m-0 text-white" href="{{ url_for('admin.index' if is_admin else 'public.dashboard') }}">
+        <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo" class="brand-logo flex-shrink-0">
+        <span class="fw-bold fs-5">PASARDA</span>
+        {% if is_admin %}
+        <span class="badge badge-admin ms-1">Admin</span>
+        {% endif %}
+      </a>
+      <button class="btn btn-outline-light btn-sm d-flex align-items-center gap-1 py-1 px-2 border-0" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebarOffcanvas" aria-controls="sidebarOffcanvas" aria-label="Buka Menu">
+        <i class="bi bi-list fs-3"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- SIDEBAR SAMPING (OFFCANVAS PADA LAYAR HP, STATIS PADA DESKTOP) -->
+  <aside class="sidebar offcanvas-lg offcanvas-start d-flex flex-column flex-shrink-0 p-3" tabindex="-1" id="sidebarOffcanvas" aria-labelledby="sidebarOffcanvasLabel">
+    {% if is_admin %}
+      <!-- BRAND ADMIN -->
+      <a class="navbar-brand fs-4 fw-bold mb-4 d-flex align-items-center gap-2" href="{{ url_for('admin.index') }}">
+        <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo" class="brand-logo flex-shrink-0">
+        <span>PASARDA</span>
+        <span class="badge badge-admin ms-auto">Admin</span>
+      </a>
+
+      <!-- MENU FITUR ADMIN -->
+      <ul class="nav nav-pills flex-column mb-auto gap-1">
+        <li class="nav-item">
+          <a class="nav-link {{ 'active' if ep == 'admin.index' }}" href="{{ url_for('admin.index') }}">
+            <i class="bi bi-speedometer2 nav-ic ic-teal me-2"></i>Dashboard
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {{ 'active' if ep in ('admin.harga_list', 'admin.harga_tambah', 'admin.harga_edit', 'admin.harga_massal') }}" href="{{ url_for('admin.harga_list') }}">
+            <i class="bi bi-currency-exchange nav-ic ic-teal me-2"></i>Kelola Harga
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {{ 'active' if ep.startswith('admin.master_') and jenis == 'pasar' }}" href="{{ url_for('admin.master_list', jenis='pasar') }}">
+            <i class="bi bi-shop nav-ic ic-teal me-2"></i>Kelola Pasar
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {{ 'active' if ep.startswith('admin.master_') and jenis == 'komoditas' }}" href="{{ url_for('admin.master_list', jenis='komoditas') }}">
+            <i class="bi bi-basket2-fill nav-ic ic-teal me-2"></i>Kelola Komoditas
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {{ 'active' if ep == 'admin.anomali' }}" href="{{ url_for('admin.anomali') }}">
+            <i class="bi bi-stars nav-ic ic-teal me-2"></i>Deteksi Anomali AI
+          </a>
+        </li>
+      </ul>
+
+      <!-- KONTROL PROFIL & LOGOUT ADMIN -->
+      <div class="d-flex flex-column gap-2 mt-auto pt-3 border-top border-white border-opacity-25">
+        <div class="text-white small px-1 d-flex align-items-center gap-2">
+          <i class="bi bi-person-circle fs-5"></i>
+          <div class="text-truncate">Halo, <strong>{{ admin_nama }}</strong></div>
+        </div>
+        <a class="btn btn-outline-light btn-sm w-100 fw-semibold text-start" href="{{ url_for('public.dashboard') }}">
+          <i class="bi bi-globe me-2"></i>Lihat Web Publik
+        </a>
+        <form method="post" action="{{ url_for('auth.logout') }}" class="m-0">
+          <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+          <button class="btn btn-danger btn-sm w-100 fw-semibold text-start">
+            <i class="bi bi-box-arrow-right me-2"></i>Keluar
+          </button>
+        </form>
+      </div>
+
+    {% else %}
+      <!-- BRAND PUBLIK -->
+      <a class="navbar-brand fs-4 fw-bold mb-4 d-flex align-items-center gap-2" href="{{ url_for('public.dashboard') }}">
+        <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo" class="brand-logo flex-shrink-0">
+        <span>PASARDA</span>
+      </a>
+
+      <!-- MENU PUBLIK -->
+      <ul class="nav nav-pills flex-column mb-auto gap-1">
+        <li class="nav-item">
+          <a class="nav-link {{ 'active' if ep == 'public.dashboard' }}" href="{{ url_for('public.dashboard') }}">
+            <i class="bi bi-house-door-fill nav-ic ic-teal me-2"></i>Dashboard
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {{ 'active' if ep == 'public.harga' }}" href="{{ url_for('public.harga') }}">
+            <i class="bi bi-tags-fill nav-ic ic-teal me-2"></i>Daftar Harga
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {{ 'active' if ep == 'public.bandingkan' }}" href="{{ url_for('public.bandingkan') }}">
+            <i class="bi bi-arrow-left-right nav-ic ic-teal me-2"></i>Bandingkan
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {{ 'active' if ep == 'public.grafik' }}" href="{{ url_for('public.grafik') }}">
+            <i class="bi bi-graph-up-arrow nav-ic ic-teal me-2"></i>Grafik Tren
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {{ 'active' if ep == 'public.simulasi' }}" href="{{ url_for('public.simulasi') }}">
+            <i class="bi bi-calculator-fill nav-ic ic-teal me-2"></i>Simulasi Belanja
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link {{ 'active' if ep == 'public.prediksi' }}" href="{{ url_for('public.prediksi') }}">
+            <i class="bi bi-stars nav-ic ic-teal me-2"></i>Prediksi AI
+          </a>
+        </li>
+      </ul>
+
+      <!-- KONTROL ADMIN (DITARUH DI BOTTOM SIDEBAR) -->
+      <div class="d-flex flex-column gap-2 mt-auto pt-3 border-top border-white border-opacity-25">
+        {% if admin_nama %}
+          <a class="btn btn-light btn-sm w-100 fw-bold" href="{{ url_for('admin.index') }}"><i class="bi bi-gear me-1"></i> Admin</a>
+          <form method="post" action="{{ url_for('auth.logout') }}" class="m-0">
+            <input type="hidden" name="_csrf" value="{{ csrf_token }}">
+            <button class="btn btn-outline-light btn-sm w-100">Keluar</button>
+          </form>
+        {% else %}
+          <a class="btn btn-outline-light btn-sm w-100 fw-semibold" href="{{ url_for('auth.login') }}"><i class="bi bi-box-arrow-in-right me-1"></i> Login Admin</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </aside>
+{% endif %}
+
+  <!-- KONTEN UTAMA & FOOTER (KANAN PADA DESKTOP, BAWAH PADA HP) -->
+  <div class="d-flex flex-column flex-grow-1 min-vh-100 overflow-x-hidden w-100">
+    <main class="{{ 'container py-5' if is_auth else 'container-fluid px-lg-4 px-2 px-sm-3 pt-0 pb-4' }} flex-grow-1 {{ 'sc-' ~ hero[3] if hero }}">
+      {% if hero %}
+      <section class="page-hero mb-4">
+        <span class="ph-icon"><i class="bi bi-{{ hero[0] }}"></i></span>
+        <div><h1>{{ hero[1] }}</h1><p>{{ hero[2] }}</p></div>
+      </section>
+      {% endif %}
+      
+      {% with msgs = get_flashed_messages(with_categories=true) %}
+        {% for cat, msg in msgs %}<div class="alert alert-{{ cat }} alert-dismissible fade show">{{ msg }}<button class="btn-close" data-bs-dismiss="alert"></button></div>{% endfor %}
+      {% endwith %}
+      
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="text-center py-3 border-top bg-light">PASARDA &ndash; Platform Informasi Harga Pangan Lamongan</footer>
+  </div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

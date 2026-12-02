@@ -1,0 +1,392 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge, selisih %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<section class="pub-hero">
+  <div>
+    <h1>Harga pangan Lamongan</h1>
+    {% if periode %}
+    <p class="sub mb-1">Data {{ periode|per }}{% if rows %} dari {{ rows|map(attribute='pasar')|unique|list|length }} pasar{% endif %}</p>
+    {% else %}
+    <p class="sub mb-1">Belum ada data untuk {{ BULAN[bulan - 1] }} {{ tahun }}</p>
+    {% endif %}
+    <p class="hero-desc">Pusat Informasi &amp; Pemantauan Harga Kebutuhan Pokok Masyarakat Kabupaten Lamongan secara Transparan</p>
+  </div>
+  <div class="hero-form flex-wrap">
+    <button type="button" class="btn btn-periode" data-bs-toggle="modal" data-bs-target="#modalPilihPeriode">
+      <i class="bi bi-calendar3 me-1"></i> Pilih Periode
+    </button>
+    <a class="btn" href="{{ url_for('public.dashboard') }}"><i class="bi bi-lightning-charge-fill"></i> Lihat harga terbaru</a>
+  </div>
+</section>
+
+<!-- Modal Pilih Periode -->
+<div class="modal fade" id="modalPilihPeriode" tabindex="-1" aria-labelledby="modalPilihPeriodeLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg" style="border-radius: 1.25rem; overflow: hidden;">
+      <div class="modal-header text-white" style="background: linear-gradient(135deg, #07484f 0%, #0b6b73 100%);">
+        <h5 class="modal-title fw-bold" id="modalPilihPeriodeLabel">
+          <i class="bi bi-calendar3 me-2 text-warning"></i> Pilih Periode Data
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
+      </div>
+      <form method="get" action="{{ url_for('public.dashboard') }}">
+        <div class="modal-body p-4">
+          <p class="text-muted small mb-3">
+            Silakan pilih tahun, bulan, dan minggu data harga pangan yang ingin ditampilkan:
+          </p>
+
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label fw-bold text-dark small text-uppercase mb-1">
+                <i class="bi bi-calendar-event me-1 text-teal"></i> Tahun
+              </label>
+              <select name="tahun" id="selectTahun" class="form-select form-select-lg fs-6">
+                {% for t in daftar_tahun %}
+                <option value="{{ t }}" {{ 'selected' if t == tahun }}>Tahun {{ t }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="col-sm-6">
+              <label class="form-label fw-bold text-dark small text-uppercase mb-1">
+                <i class="bi bi-calendar2-month me-1 text-teal"></i> Bulan
+              </label>
+              <select name="bulan" id="selectBulan" class="form-select form-select-lg fs-6">
+                {% for b in range(1, 13) %}
+                <option value="{{ b }}" {{ 'selected' if b == bulan }}>
+                  {{ BULAN[b - 1] }}{% if b in bulan_ada %} •{% endif %}
+                </option>
+                {% endfor %}
+              </select>
+              <div id="bulanHint" class="form-text small text-muted">• Ada data tercatat</div>
+            </div>
+
+            <div class="col-sm-6">
+              <label class="form-label fw-bold text-dark small text-uppercase mb-1">
+                <i class="bi bi-calendar-range me-1 text-teal"></i> Minggu Ke-
+              </label>
+              <select name="minggu" id="selectMinggu" class="form-select form-select-lg fs-6">
+                {% for w in range(1, MINGGU_MAX + 1) %}
+                <option value="{{ w }}" {{ 'selected' if w == minggu }}>
+                  Minggu {{ w }}{% if w in minggu_ada %} •{% endif %}
+                </option>
+                {% endfor %}
+              </select>
+              <div id="mingguHint" class="form-text small text-muted">• Ada data tercatat</div>
+            </div>
+          </div>
+
+          {% if periode %}
+          <div class="alert alert-light border small text-muted mt-3 mb-0 d-flex align-items-center gap-2" style="border-radius: .75rem;">
+            <i class="bi bi-info-circle-fill text-teal fs-5"></i>
+            <div>
+              Periode sedang aktif: <strong>{{ periode|per }}</strong>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+        <div class="modal-footer bg-light p-3 d-flex justify-content-between">
+          <a href="{{ url_for('public.dashboard') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-lightning-charge-fill text-warning me-1"></i> Data Terbaru
+          </a>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" class="btn btn-primary btn-sm px-4 fw-bold">
+              <i class="bi bi-check2 me-1"></i> Tampilkan
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% if not rows %}
+  <div class="alert alert-info mt-4">Belum ada data harga pada periode ini. Pilih bulan atau minggu lain, atau klik <strong>Lihat harga terbaru</strong>.</div>
+{% else %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+  <div>
+    <h2 class="section-title mb-0">Komoditas Pangan Utama</h2>
+    <small class="text-muted">Klik salah satu komoditas untuk melihat pilihan jenis, kualitas, atau merek beserta rincian harganya.</small>
+  </div>
+  <span class="badge bg-white text-dark border px-3 py-2 fs-6 rounded-pill shadow-sm">
+    <i class="bi bi-grid-3x3-gap-fill text-teal me-1"></i> {{ kategori_ringkasan|length }} Komoditas Utama
+  </span>
+</div>
+
+<div class="row row-cols-2 row-cols-md-3 row-cols-xl-4 g-2 g-md-3 mb-4">
+  {% for g in kategori_ringkasan %}
+  <div class="col">
+    <article class="kom-card clickable shadow-sm" data-bs-toggle="modal" data-bs-target="#modal-{{ g.slug }}" title="Klik untuk melihat varian &amp; harga {{ g.kategori }}">
+      <div class="kom-foto position-relative">
+        {% if g.foto %}
+          <img src="{{ url_for('static', filename=g.foto) }}" alt="{{ g.kategori }}">
+        {% else %}
+          <div class="kom-huruf">{{ g.kategori[0] }}</div>
+        {% endif %}
+        <span class="kom-badge">{{ badge(g.status) }}</span>
+        <span class="badge bg-dark bg-opacity-75 text-white position-absolute bottom-0 start-0 m-2 rounded-pill px-2 py-1 small">
+          <i class="bi bi-layers-fill me-1"></i>{{ g.varian_count }} Pilihan / Merek
+        </span>
+      </div>
+      <div class="kom-isi">
+        <h3 class="d-flex justify-content-between align-items-center">
+          <span>{{ g.kategori }}</span>
+          <small class="text-muted">/ {{ g.satuan }}</small>
+        </h3>
+        
+        <div class="kom-label">Rata-rata Harga</div>
+        {% if g.avg %}
+          <div class="kom-harga">{{ g.avg|rupiah }}</div>
+          <div class="kom-range">
+            <span class="text-muted">Rentang:</span> {{ g.min|rupiah }} &ndash; {{ g.max|rupiah }}
+          </div>
+          <div class="kom-murah">
+            <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle">
+              <i class="bi bi-tag-fill me-1"></i>Termurah
+            </span>
+            <span class="text-truncate" title="Pasar: {{ g.termurah }}">{{ g.termurah }}</span>
+          </div>
+        {% else %}
+          <div class="kom-harga text-muted fs-5">Belum ada harga</div>
+          <div class="kom-range text-muted small">Periode ini belum ada pencatatan</div>
+        {% endif %}
+
+        <div class="btn btn-sm btn-outline-primary w-100 mt-3 fw-bold d-flex align-items-center justify-content-center gap-1">
+          <span>Pilih Jenis &amp; Cek Harga</span>
+          <i class="bi bi-chevron-right small"></i>
+        </div>
+      </div>
+    </article>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- MODAL POPUP DETAIL VARIAN TIAP KOMODITAS UTAMA -->
+{% for g in kategori_ringkasan %}
+<div class="modal fade" id="modal-{{ g.slug }}" tabindex="-1" aria-labelledby="label-{{ g.slug }}" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content border-0 shadow-lg" style="border-radius: 1.25rem; overflow: hidden;">
+      
+      <!-- Modal Header -->
+      <div class="modal-header text-white" style="background: linear-gradient(120deg, #07484f 0%, #0b6b73 100%);">
+        <div>
+          <h5 class="modal-title fw-bold mb-1" id="label-{{ g.slug }}">
+            <i class="bi bi-basket2-fill me-2 text-warning"></i> Komoditas {{ g.kategori }}
+          </h5>
+          <small class="opacity-75">Tersedia {{ g.varian_count }} pilihan jenis / kualitas / merek</small>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="modal-body p-3 p-md-4">
+        
+        <!-- Pilihan Varian (Tab Navigasi Horizontal) -->
+        <div class="mb-3">
+          <label class="form-label fw-bold text-dark small text-uppercase mb-2">
+            <i class="bi bi-hand-index-thumb me-1 text-teal"></i> Pilih Jenis / Merek:
+          </label>
+          <div class="nav nav-pills d-flex flex-wrap gap-2 varian-pill-container" role="tablist">
+            {% for v in g.varian_list %}
+            <button class="nav-link varian-tab-btn {{ 'active' if loop.first }}" 
+                    id="tab-btn-{{ g.slug }}-{{ v.id }}" 
+                    data-bs-toggle="pill" 
+                    data-bs-target="#pane-{{ g.slug }}-{{ v.id }}" 
+                    type="button" role="tab">
+              <img src="{{ url_for('static', filename=v.foto) }}" class="varian-tab-img me-2" alt="{{ v.varian }}">
+              <div class="text-start">
+                <span class="d-block fw-bold">{{ v.varian }}</span>
+                <span class="d-block small opacity-75">
+                  {% if v.has_data %}{{ v.avg|rupiah }}{% else %}Belum ada data{% endif %}
+                </span>
+              </div>
+            </button>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Detail Rincian Varian Terpilih -->
+        <div class="tab-content pt-2">
+          {% for v in g.varian_list %}
+          <div class="tab-pane fade {{ 'show active' if loop.first }}" id="pane-{{ g.slug }}-{{ v.id }}" role="tabpanel">
+            
+            {% if v.has_data %}
+            <!-- Card Ringkasan Varian -->
+            <div class="card p-3 mb-3 border-0 bg-light" style="border-radius: 1rem;">
+              <div class="row align-items-center g-3">
+                <div class="col-auto">
+                  <img src="{{ url_for('static', filename=v.foto) }}" class="varian-detail-img shadow-sm" alt="{{ v.nama }}">
+                </div>
+                <div class="col">
+                  <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                    <h4 class="fw-bold mb-0 text-dark">{{ v.nama }}</h4>
+                    {{ badge(v.status) }}
+                  </div>
+                  <div class="row g-2 mt-1">
+                    <div class="col-sm-4">
+                      <div class="small text-muted">Rata-rata</div>
+                      <div class="fw-bold fs-5 text-dark">{{ v.avg|rupiah }} <small class="text-muted fs-6 fw-normal">/ {{ v.satuan }}</small></div>
+                    </div>
+                    <div class="col-sm-4">
+                      <div class="small text-muted">Rentang Harga</div>
+                      <div class="fw-semibold text-dark">{{ v.min|rupiah }} &ndash; {{ v.max|rupiah }}</div>
+                    </div>
+                    <div class="col-sm-4">
+                      <div class="small text-muted">Pasar Termurah</div>
+                      <div class="fw-semibold text-success"><i class="bi bi-geo-alt-fill me-1"></i>{{ v.termurah }}</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tabel Harga Antar Pasar -->
+            <div class="card border mb-3" style="border-radius: 1rem; overflow: hidden;">
+              <div class="card-header bg-white py-2 px-3 fw-bold text-dark d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-shop me-1 text-teal"></i> Harga di Pasar Wilayah Lamongan</span>
+                <span class="badge bg-secondary-subtle text-secondary small">{{ (tahun, bulan, minggu)|per }}</span>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                  <thead class="table-light">
+                    <tr>
+                      <th class="ps-3">Nama Pasar</th>
+                      <th>Harga</th>
+                      <th>Perubahan</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for r in v.rows %}
+                    <tr>
+                      <td class="ps-3 fw-semibold text-dark">{{ r.pasar }}</td>
+                      <td class="fw-bold fs-6 text-dark">{{ r.harga|rupiah }}</td>
+                      <td>{{ selisih(r.harga, r.harga_sebelumnya) }}</td>
+                      <td>{{ badge(r.status) }}</td>
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 justify-content-end">
+              <a class="btn btn-outline-primary btn-sm" href="{{ url_for('public.bandingkan', komoditas=v.id) }}">
+                <i class="bi bi-arrow-left-right me-1"></i> Bandingkan Pasar
+              </a>
+              <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('public.grafik', komoditas=v.id) }}">
+                <i class="bi bi-graph-up-arrow me-1"></i> Grafik Tren
+              </a>
+            </div>
+
+            {% else %}
+            <!-- Varian Belum Ada Data -->
+            <div class="card p-4 text-center border-0 bg-light my-2" style="border-radius: 1rem;">
+              <img src="{{ url_for('static', filename=v.foto) }}" class="varian-detail-img shadow-sm mx-auto mb-3" alt="{{ v.nama }}">
+              <h5 class="fw-bold text-dark mb-1">{{ v.nama }}</h5>
+              <p class="text-muted mb-2">Satuan: <strong>{{ v.satuan }}</strong></p>
+              <div class="alert alert-warning d-inline-block text-start mx-auto p-3 mb-0" style="max-width: 500px;">
+                <i class="bi bi-info-circle-fill me-2"></i>
+                Data harga untuk varian/merek ini <strong>belum tercatat</strong> pada periode {{ (tahun, bulan, minggu)|per }}.
+                Data riil akan otomatis muncul saat petugas pasar menginput harga untuk varian ini.
+              </div>
+            </div>
+            {% endif %}
+
+          </div>
+          {% endfor %}
+        </div>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="modal-footer bg-light py-2">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Tutup</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+{% endfor %}
+
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const MAP_PERIODE = {{ map_periode|tojson if map_periode else '{}' }};
+  const NAMA_BULAN = {{ BULAN|tojson }};
+  const MINGGU_MAX = {{ MINGGU_MAX }};
+
+  const selTahun = document.getElementById('selectTahun');
+  const selBulan = document.getElementById('selectBulan');
+  const selMinggu = document.getElementById('selectMinggu');
+  const mingguHint = document.getElementById('mingguHint');
+
+  function renderBulan() {
+    if (!selTahun || !selBulan) return;
+    const t = selTahun.value;
+    const currentBulan = selBulan.value;
+    const bulanAda = MAP_PERIODE[t] ? Object.keys(MAP_PERIODE[t]) : [];
+
+    selBulan.innerHTML = '';
+    for (let b = 1; b <= 12; b++) {
+      const opt = document.createElement('option');
+      opt.value = b;
+      const hasData = bulanAda.includes(String(b));
+      opt.textContent = NAMA_BULAN[b - 1] + (hasData ? ' •' : '');
+      if (String(b) === String(currentBulan)) {
+        opt.selected = true;
+      }
+      selBulan.appendChild(opt);
+    }
+    renderMinggu();
+  }
+
+  function renderMinggu() {
+    if (!selTahun || !selBulan || !selMinggu) return;
+    const t = selTahun.value;
+    const b = selBulan.value;
+    const currentMinggu = selMinggu.value;
+    const mingguAda = (MAP_PERIODE[t] && MAP_PERIODE[t][b]) ? MAP_PERIODE[t][b] : [];
+
+    selMinggu.innerHTML = '';
+    for (let w = 1; w <= MINGGU_MAX; w++) {
+      const opt = document.createElement('option');
+      opt.value = w;
+      const hasData = mingguAda.includes(w);
+      opt.textContent = `Minggu ${w}` + (hasData ? ' •' : '');
+      if (String(w) === String(currentMinggu)) {
+        opt.selected = true;
+      }
+      selMinggu.appendChild(opt);
+    }
+
+    // Jika minggu sebelumnya belum dipilih atau tidak ada di data bulan baru,
+    // pilih minggu pertama yang tersedia (jika ada)
+    if (!mingguAda.includes(Number(currentMinggu)) && mingguAda.length > 0) {
+      selMinggu.value = mingguAda[0];
+    }
+
+    if (mingguHint) {
+      if (mingguAda.length === 0) {
+        mingguHint.innerHTML = '<span class="text-danger"><i class="bi bi-x-circle me-1"></i>Belum ada data pada bulan ini</span>';
+      } else {
+        mingguHint.innerHTML = `<span class="text-success fw-bold">•</span> Ada data tercatat (${mingguAda.length} minggu tersedia)`;
+      }
+    }
+  }
+
+  if (selTahun && selBulan && selMinggu) {
+    selTahun.addEventListener('change', renderBulan);
+    selBulan.addEventListener('change', renderMinggu);
+
+    // Inisialisasi saat pertama kali
+    renderMinggu();
+  }
+});
+</script>
+{% endblock %}

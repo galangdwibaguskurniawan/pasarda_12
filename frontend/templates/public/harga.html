@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import badge, selisih, pagination, pilih_periode %}
+{% block title %}Daftar Harga{% endblock %}
+{% block content %}
+<h3 class="mb-3">Daftar Harga</h3>
+<form class="card card-body shadow-sm mb-3" method="get">
+  <div class="row g-2 align-items-center">
+    <div class="col-md-6 col-lg-3">
+      <select name="pasar" class="form-select">
+        <option value="">Semua pasar</option>
+        {% for x in markets %}
+          <option value="{{ x.id }}" {{ 'selected' if request.args.get('pasar')|string == x.id|string }}>{{ x.nama }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-6 col-lg-3">
+      <select name="komoditas" class="form-select">
+        <option value="">Semua komoditas</option>
+        {% for x in commodities %}
+          <option value="{{ x.id }}" {{ 'selected' if request.args.get('komoditas')|string == x.id|string }}>{{ x.nama }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-9 col-lg-5">
+      {{ pilih_periode(f.tahun, f.bulan, f.minggu, semua=True) }}
+    </div>
+    <div class="col-md-3 col-lg-1 d-grid">
+      <button class="btn btn-primary fw-bold" type="submit" title="Terapkan Filter">Filter</button>
+    </div>
+  </div>
+</form>
+<div class="card shadow-sm">
+  <div class="card-header bg-white py-2 px-3 d-flex justify-content-between align-items-center">
+    <span class="fw-bold text-dark"><i class="bi bi-table text-teal me-1"></i> Data Harga Pangan</span>
+    <small class="text-muted d-md-none"><i class="bi bi-arrow-left-right me-1"></i>Geser ke samping</small>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0 text-nowrap">
+      <thead class="table-light">
+        <tr>
+          <th>Periode</th>
+          <th>Komoditas</th>
+          <th>Pasar</th>
+          <th>Harga</th>
+          <th>Selisih</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td class="text-nowrap">{{ r|per_pendek }}</td>
+          <td class="fw-semibold text-dark">{{ r.komoditas }}</td>
+          <td class="text-nowrap">{{ r.pasar }}</td>
+          <td class="fw-bold text-nowrap">{{ r.harga|rupiah }}<small class="text-muted fw-normal">/{{ r.satuan }}</small></td>
+          <td class="text-nowrap">{{ selisih(r.harga, r.harga_sebelumnya) }}</td>
+          <td class="text-nowrap">{{ badge(r.status) }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-4">Data tidak ditemukan.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<p class="text-muted small mt-2">{{ total }} data ditemukan</p>
+{{ pagination(page, pages, 'public.harga', args) }}
+{% endblock %}

@@ -1,0 +1,166 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import pilih_periode %}
+{% block title %}Bandingkan Harga{% endblock %}
+{% block content %}
+<h3 class="mb-3">Perbandingan Harga Antar Pasar</h3>
+<form class="card card-body shadow-sm mb-4" method="get">
+  <div class="row g-3 align-items-end">
+    <!-- Pilihan Multi-Komoditas -->
+    <div class="col-md-5">
+      <label class="form-label fw-semibold">Pilih Komoditas (bisa lebih dari 1)</label>
+      <div class="dropdown">
+        <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start d-flex justify-content-between align-items-center bg-white" type="button" id="dropdownKomoditas" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+          <span id="labelKomoditasPilihan" class="text-truncate me-2">
+            {% if not kids %}Pilih Komoditas...
+            {% elif kids|length == 1 %}1 Komoditas dipilih
+            {% else %}{{ kids|length }} Komoditas dipilih
+            {% endif %}
+          </span>
+        </button>
+        <div class="dropdown-menu p-3 shadow-lg w-100" style="min-width: 290px; max-height: 360px; overflow-y: auto;">
+          <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+            <small class="fw-bold text-muted">Daftar Komoditas:</small>
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" id="btnPilihSemuaKom">Pilih Semua</button>
+              <span class="text-muted">|</span>
+              <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none text-danger" id="btnResetKom">Reset</button>
+            </div>
+          </div>
+          {% for kat, items in commodities_by_kat.items() %}
+            <div class="small fw-bold text-dark mt-2 mb-1 text-teal d-flex align-items-center gap-1">
+              <i class="bi bi-tag-fill small"></i>{{ kat }}
+            </div>
+            {% for c in items %}
+            <div class="form-check ms-2 mb-1">
+              <input class="form-check-input check-komoditas" type="checkbox" name="komoditas" value="{{ c.id }}" id="k{{ c.id }}" {{ 'checked' if c.id in kids }}>
+              <label class="form-check-label small" for="k{{ c.id }}">{{ c.nama }}</label>
+            </div>
+            {% endfor %}
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Pilihan Periode -->
+    <div class="col-md-7">
+      <label class="form-label fw-semibold">Periode Acuan</label>
+      {{ pilih_periode(periode[0], periode[1], periode[2]) }}
+    </div>
+
+    <!-- Pilihan Pasar -->
+    <div class="col-12">
+      <label class="form-label fw-semibold mb-1">Pasar yang Dibandingkan (pilih minimal 2 pasar)</label>
+      <div class="d-flex flex-wrap gap-3 pt-1">
+        {% for mk in markets %}
+        <div class="form-check">
+          <input class="form-check-input check-pasar" type="checkbox" name="pasar" value="{{ mk.id }}" id="p{{ mk.id }}" {{ 'checked' if mk.id in mids or not mids and loop.index <= 3 }}>
+          <label class="form-check-label small fw-medium" for="p{{ mk.id }}">{{ mk.nama }}</label>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="col-12 pt-2">
+      <button class="btn btn-primary px-4 fw-bold" type="submit"><i class="bi bi-arrow-left-right me-1"></i> Bandingkan Harga</button>
+    </div>
+  </div>
+</form>
+
+{% if error %}
+<div class="alert alert-danger shadow-sm"><i class="bi bi-exclamation-triangle-fill me-1"></i> {{ error }}</div>
+{% endif %}
+
+{% if hasil %}
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-light py-3 d-flex justify-content-between align-items-center">
+    <span class="fw-bold text-dark"><i class="bi bi-table text-teal me-1"></i> Hasil Perbandingan Harga ({{ hasil|length }} Komoditas di {{ pasar_terpilih|length }} Pasar)</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+      <thead class="table-light">
+        <tr>
+          <th style="min-width: 180px;">Komoditas</th>
+          {% for mk in pasar_terpilih %}
+          <th class="text-center" style="min-width: 140px;">{{ mk.nama }}</th>
+          {% endfor %}
+          <th class="text-center bg-light text-success fw-bold border-start" style="min-width: 160px;">Rekomendasi Termurah</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in hasil %}
+        <tr>
+          <td>
+            <div class="fw-bold text-dark">{{ item.komoditas.nama }}</div>
+            <small class="text-muted">Satuan: /{{ item.komoditas.satuan }}</small>
+          </td>
+          {% for hrg in item.harga_pasar %}
+          <td class="text-center {{ 'table-success bg-opacity-50' if hrg.is_termurah }}">
+            {% if hrg.harga is not none %}
+              <div class="fw-bold {{ 'text-success' if hrg.is_termurah else 'text-dark' }}">{{ hrg.harga|rupiah }}</div>
+              {% if hrg.is_termurah %}
+                <span class="badge text-bg-success mt-1" style="font-size: .68rem;"><i class="bi bi-tag-fill me-1"></i>Paling Murah</span>
+              {% endif %}
+            {% else %}
+              <span class="text-muted small">Belum ada data</span>
+            {% endif %}
+          </td>
+          {% endfor %}
+          <td class="text-center bg-light border-start">
+            {% if item.termurah %}
+              <div class="fw-bold text-success">{{ item.termurah.pasar }}</div>
+              <div class="small fw-semibold text-dark">{{ item.termurah.harga|rupiah }}</div>
+            {% else %}
+              <span class="text-muted small">-</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+const checkKomoditas = document.querySelectorAll('.check-komoditas');
+const labelKomoditas = document.getElementById('labelKomoditasPilihan');
+const btnPilihSemua = document.getElementById('btnPilihSemuaKom');
+const btnReset = document.getElementById('btnResetKom');
+
+function updateLabelKomoditas() {
+  const selected = document.querySelectorAll('.check-komoditas:checked');
+  if (selected.length === 0) {
+    labelKomoditas.textContent = 'Pilih Komoditas...';
+  } else if (selected.length === 1) {
+    const parentLabel = selected[0].nextElementSibling.textContent.trim();
+    labelKomoditas.textContent = parentLabel;
+  } else {
+    labelKomoditas.textContent = `${selected.length} Komoditas dipilih`;
+  }
+}
+
+checkKomoditas.forEach(cb => {
+  cb.addEventListener('change', updateLabelKomoditas);
+});
+
+if (btnPilihSemua) {
+  btnPilihSemua.addEventListener('click', function(e) {
+    e.preventDefault();
+    checkKomoditas.forEach(cb => cb.checked = true);
+    updateLabelKomoditas();
+  });
+}
+
+if (btnReset) {
+  btnReset.addEventListener('click', function(e) {
+    e.preventDefault();
+    checkKomoditas.forEach(cb => cb.checked = false);
+    updateLabelKomoditas();
+  });
+}
+
+updateLabelKomoditas();
+</script>
+{% endblock %}
